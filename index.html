@@ -1,0 +1,471 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <title>DevStock - Sistem Manajemen Stok Rahmi</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500;600;700&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+        .code-font {
+            font-family: 'Fira Code', monospace;
+        }
+        .gradient-border {
+            position: relative;
+            background: linear-gradient(135deg, #0f0c29, #302b63, #24243e);
+            padding: 2px;
+            border-radius: 1rem;
+        }
+        .glass-card {
+            background: rgba(15, 25, 35, 0.7);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(0, 255, 255, 0.1);
+        }
+        .drag-over-masuk {
+            border: 2px solid #10b981 !important;
+            background: rgba(16, 185, 129, 0.2) !important;
+            transform: scale(1.02);
+        }
+        .drag-over-keluar {
+            border: 2px solid #f43f5e !important;
+            background: rgba(244, 63, 94, 0.2) !important;
+            transform: scale(1.02);
+        }
+        .toast-notification {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            z-index: 1000;
+            animation: slideIn 0.3s ease-out;
+        }
+        @keyframes slideIn {
+            from {
+                transform: translateX(100%);
+                opacity: 0;
+            }
+            to {
+                transform: translateX(0);
+                opacity: 1;
+            }
+        }
+        .tab-active {
+            border-bottom: 2px solid #06b6d4;
+            color: #06b6d4;
+        }
+        @media print {
+            .no-print {
+                display: none !important;
+            }
+        }
+        /* Responsive */
+        @media (max-width: 768px) {
+            .stats-grid {
+                grid-template-columns: repeat(2, 1fr) !important;
+            }
+            .table-responsive {
+                overflow-x: auto;
+                -webkit-overflow-scrolling: touch;
+            }
+            .zone-grid {
+                grid-template-columns: 1fr !important;
+            }
+            .header-flex {
+                flex-direction: column;
+                align-items: stretch !important;
+            }
+        }
+        @media (max-width: 480px) {
+            .stats-grid {
+                grid-template-columns: 1fr !important;
+            }
+            .text-xs-mobile {
+                font-size: 10px !important;
+            }
+        }
+        /* Search highlight */
+        .highlight {
+            background-color: #fbbf24;
+            color: #1a1a2e;
+            padding: 0 2px;
+            border-radius: 4px;
+            font-weight: bold;
+        }
+        .filter-active {
+            background-color: #06b6d4 !important;
+            color: white !important;
+        }
+        .filter-btn {
+            transition: all 0.2s ease;
+        }
+    </style>
+</head>
+<body class="bg-[#0a0e27] font-sans">
+
+    <!-- Halaman Login -->
+    <div id="login-section" class="flex items-center justify-center h-screen">
+        <div class="gradient-border">
+            <div class="glass-card rounded-2xl p-8 w-96 bg-[#0f172a]">
+                <div class="text-center mb-6">
+                    <div class="flex justify-center mb-4">
+                        <div class="w-16 h-16 bg-cyan-500/20 rounded-xl flex items-center justify-center border border-cyan-500/30">
+                            <span class="text-3xl font-bold code-font text-cyan-400">&lt;/&gt;</span>
+                        </div>
+                    </div>
+                    <h2 class="text-2xl font-bold text-white code-font">Rahmy_Stock</h2>
+                    <p class="text-cyan-400 text-sm mt-1 font-mono">Sistem Manajemen Stok Rahmi</p>
+                </div>
+                <input type="text" id="username" placeholder="nama pengguna" class="code-font w-full p-3 mb-4 bg-[#1e293b] border border-gray-700 rounded-lg focus:outline-none focus:border-cyan-500 text-white text-sm">
+                <input type="password" id="password" placeholder="kata sandi" class="code-font w-full p-3 mb-4 bg-[#1e293b] border border-gray-700 rounded-lg focus:outline-none focus:border-cyan-500 text-white text-sm">
+                <button onclick="handleLogin()" class="code-font w-full bg-gradient-to-r from-cyan-500 to-blue-600 text-white p-3 rounded-lg hover:from-cyan-600 hover:to-blue-700 transition-all duration-300 font-semibold text-sm tracking-wider">
+                    login
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Dashboard Utama -->
+    <div id="dashboard-section" class="hidden min-h-screen bg-[#0a0e27] p-4 md:p-6">
+        <div class="max-w-7xl mx-auto">
+            <!-- Header - Responsive -->
+            <div class="header-flex flex justify-between items-center mb-6 flex-wrap gap-4">
+                <div>
+                    <h1 class="text-xl md:text-2xl font-bold text-white flex items-center gap-2">
+                        <span class="code-font">Rahmy_stock</span>
+                    </h1>
+                    <p class="text-gray-400 text-xs md:text-sm mt-1 font-mono">sistem manajemen inventaris</p>
+                </div>
+                <div class="flex items-center gap-3">
+                    <div class="flex items-center gap-2 md:gap-3 bg-[#1e293b] px-3 md:px-4 py-2 rounded-lg border border-gray-700">
+                        <div class="w-7 h-7 md:w-8 md:h-8 bg-gradient-to-r from-cyan-500 to-blue-600 rounded-lg flex items-center justify-center">
+                            <span class="text-white text-xs font-bold code-font">RH</span>
+                        </div>
+                        <div class="hidden sm:block">
+                            <span class="text-gray-200 font-mono text-sm">Rahmi Haris</span>
+                            <span class="text-gray-500 text-xs block">admin@localhost</span>
+                        </div>
+                    </div>
+                    <button onclick="handleLogout()" class="bg-red-500/20 text-red-400 px-3 md:px-4 py-2 rounded-lg hover:bg-red-500/30 transition text-xs md:text-sm font-mono">
+                        keluar
+                    </button>
+                </div>
+            </div>
+
+            <!-- Tab Navigation - Responsive -->
+            <div class="flex gap-2 md:gap-4 mb-6 border-b border-gray-800 no-print overflow-x-auto">
+                <button onclick="showTab('stock')" id="tab-stock" class="tab-btn px-3 md:px-4 py-2 text-gray-400 font-mono text-xs md:text-sm hover:text-cyan-400 transition-colors whitespace-nowrap tab-active">
+                    📦 Data Stok
+                </button>
+                <button onclick="showTab('transaction')" id="tab-transaction" class="tab-btn px-3 md:px-4 py-2 text-gray-400 font-mono text-xs md:text-sm hover:text-cyan-400 transition-colors whitespace-nowrap">
+                    📋 Riwayat Transaksi
+                </button>
+                <button onclick="showTab('report')" id="tab-report" class="tab-btn px-3 md:px-4 py-2 text-gray-400 font-mono text-xs md:text-sm hover:text-cyan-400 transition-colors whitespace-nowrap">
+                    📊 Laporan
+                </button>
+            </div>
+
+            <!-- Tab: Data Stok -->
+            <div id="tab-stock-content" class="tab-content">
+                <!-- Statistik Cards - Responsive Grid -->
+                <div class="stats-grid grid grid-cols-2 lg:grid-cols-4 gap-3 md:gap-6 mb-6 md:mb-8">
+                    <div class="bg-gradient-to-br from-cyan-900/40 to-cyan-800/20 border border-cyan-500/20 rounded-xl p-3 md:p-5">
+                        <div class="flex items-center justify-between">
+                            <div>
+                                <p class="text-cyan-400 text-[10px] md:text-xs font-mono">[total_stok]</p>
+                                <p id="total-stok" class="text-xl md:text-3xl font-bold text-white mt-1 code-font">0</p>
+                            </div>
+                            <div class="w-8 h-8 md:w-12 md:h-12 bg-cyan-500/10 rounded-lg flex items-center justify-center">
+                                <svg class="w-4 h-4 md:w-6 md:h-6 text-cyan-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"></path>
+                                </svg>
+                            </div>
+                        </div>
+                        <p class="text-gray-400 text-[10px] md:text-xs mt-1 md:mt-2 font-mono">total seluruh stok</p>
+                    </div>
+                    <div class="bg-gradient-to-br from-emerald-900/40 to-emerald-800/20 border border-emerald-500/20 rounded-xl p-3 md:p-5">
+                        <div class="flex items-center justify-between">
+                            <div>
+                                <p class="text-emerald-400 text-[10px] md:text-xs font-mono">[barang_masuk]</p>
+                                <p id="count-masuk" class="text-xl md:text-3xl font-bold text-white mt-1 code-font">0</p>
+                            </div>
+                            <div class="w-8 h-8 md:w-12 md:h-12 bg-emerald-500/10 rounded-lg flex items-center justify-center">
+                                <svg class="w-4 h-4 md:w-6 md:h-6 text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path>
+                                </svg>
+                            </div>
+                        </div>
+                        <p class="text-gray-400 text-[10px] md:text-xs mt-1 md:mt-2 font-mono">total barang masuk (hari ini)</p>
+                    </div>
+                    <div class="bg-gradient-to-br from-rose-900/40 to-rose-800/20 border border-rose-500/20 rounded-xl p-3 md:p-5">
+                        <div class="flex items-center justify-between">
+                            <div>
+                                <p class="text-rose-400 text-[10px] md:text-xs font-mono">[barang_keluar]</p>
+                                <p id="count-keluar" class="text-xl md:text-3xl font-bold text-white mt-1 code-font">0</p>
+                            </div>
+                            <div class="w-8 h-8 md:w-12 md:h-12 bg-rose-500/10 rounded-lg flex items-center justify-center">
+                                <svg class="w-4 h-4 md:w-6 md:h-6 text-rose-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path>
+                                </svg>
+                            </div>
+                        </div>
+                        <p class="text-gray-400 text-[10px] md:text-xs mt-1 md:mt-2 font-mono">total barang keluar (hari ini)</p>
+                    </div>
+                    <div class="bg-gradient-to-br from-purple-900/40 to-purple-800/20 border border-purple-500/20 rounded-xl p-3 md:p-5">
+                        <div class="flex items-center justify-between">
+                            <div>
+                                <p class="text-purple-400 text-[10px] md:text-xs font-mono">[transaksi]</p>
+                                <p id="total-transaksi" class="text-xl md:text-3xl font-bold text-white mt-1 code-font">0</p>
+                            </div>
+                            <div class="w-8 h-8 md:w-12 md:h-12 bg-purple-500/10 rounded-lg flex items-center justify-center">
+                                <svg class="w-4 h-4 md:w-6 md:h-6 text-purple-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"></path>
+                                </svg>
+                            </div>
+                        </div>
+                        <p class="text-gray-400 text-[10px] md:text-xs mt-1 md:mt-2 font-mono">total jenis barang</p>
+                    </div>
+                </div>
+
+                <!-- FITUR SEARCHING & FILTER -->
+                <div class="bg-[#0f172a] rounded-xl border border-gray-800 p-4 mb-6">
+                    <div class="flex flex-col md:flex-row gap-3 md:items-center md:justify-between">
+                        <div class="flex-1">
+                            <label class="block text-gray-400 text-xs font-mono mb-1">🔍 Cari Barang</label>
+                            <div class="flex gap-2">
+                                <input type="text" id="search-input" placeholder="Ketik nama barang..." 
+                                    class="code-font flex-1 p-2 md:p-3 bg-[#1e293b] border border-gray-700 rounded-lg focus:outline-none focus:border-cyan-500 text-white text-sm">
+                                <button onclick="clearSearch()" class="bg-gray-700 text-gray-300 px-3 md:px-4 py-2 rounded-lg hover:bg-gray-600 transition text-sm font-mono">
+                                    ✖
+                                </button>
+                            </div>
+                        </div>
+                        <div>
+                            <label class="block text-gray-400 text-xs font-mono mb-1">🏷️ Filter Kategori</label>
+                            <select id="filter-category" class="code-font p-2 md:p-3 bg-[#1e293b] border border-gray-700 rounded-lg focus:outline-none focus:border-cyan-500 text-white text-sm">
+                                <option value="all">Semua Kategori</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="flex flex-wrap gap-2 mt-3">
+                        <span class="text-gray-500 text-xs font-mono">Filter Cepat:</span>
+                        <button onclick="setQuickFilter('all')" id="filter-all" class="filter-btn px-2 py-1 rounded-lg text-xs font-mono bg-cyan-500/20 text-cyan-400 hover:bg-cyan-500/30 transition">Semua</button>
+                        <button onclick="setQuickFilter('masuk')" id="filter-masuk" class="filter-btn px-2 py-1 rounded-lg text-xs font-mono bg-emerald-500/20 text-emerald-400 hover:bg-emerald-500/30 transition">Stok > 0</button>
+                        <button onclick="setQuickFilter('keluar')" id="filter-keluar" class="filter-btn px-2 py-1 rounded-lg text-xs font-mono bg-rose-500/20 text-rose-400 hover:bg-rose-500/30 transition">Stok = 0</button>
+                    </div>
+                </div>
+
+                <!-- Drop Zones - Responsive Grid -->
+                <div class="zone-grid grid grid-cols-1 md:grid-cols-2 gap-4 md:gap-6 mb-6 md:mb-8">
+                    <div id="dropzone-masuk" class="border-2 border-dashed border-emerald-500/40 rounded-xl p-4 md:p-6 text-center bg-emerald-900/10 hover:bg-emerald-900/20 transition-all duration-300 cursor-pointer">
+                        <div class="flex flex-col items-center gap-2 md:gap-3">
+                            <svg class="w-8 h-8 md:w-10 md:h-10 text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path>
+                            </svg>
+                            <span class="text-emerald-400 font-mono text-xs md:text-sm">ZONE BARANG MASUK</span>
+                            <span class="text-gray-500 text-[10px] md:text-xs">drag & drop atau klik di sini</span>
+                            <span id="masuk-counter" class="text-emerald-400 text-[10px] md:text-xs font-mono">0 transaksi hari ini</span>
+                        </div>
+                    </div>
+                    <div id="dropzone-keluar" class="border-2 border-dashed border-rose-500/40 rounded-xl p-4 md:p-6 text-center bg-rose-900/10 hover:bg-rose-900/20 transition-all duration-300 cursor-pointer">
+                        <div class="flex flex-col items-center gap-2 md:gap-3">
+                            <svg class="w-8 h-8 md:w-10 md:h-10 text-rose-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path>
+                            </svg>
+                            <span class="text-rose-400 font-mono text-xs md:text-sm">ZONE BARANG KELUAR</span>
+                            <span class="text-gray-500 text-[10px] md:text-xs">drag & drop atau klik di sini</span>
+                            <span id="keluar-counter" class="text-rose-400 text-[10px] md:text-xs font-mono">0 transaksi hari ini</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Tombol Tambah Barang -->
+                <div class="flex justify-between items-center mb-4 md:mb-6 flex-wrap gap-3">
+                    <button onclick="toggleModal(true)" class="bg-gradient-to-r from-cyan-500 to-blue-600 text-white px-4 md:px-6 py-2 md:py-3 rounded-lg hover:shadow-lg transition-all duration-300 font-mono text-xs md:text-sm flex items-center gap-2">
+                        <svg class="w-4 h-4 md:w-5 md:h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path>
+                        </svg>
+                        tambah barang
+                    </button>
+                    <div class="text-gray-500 text-[10px] md:text-xs font-mono">
+                        tip: drag item dari tabel ke zone di atas
+                    </div>
+                </div>
+
+                <!-- Tabel Inventory - Responsive dengan scroll -->
+                <div class="bg-[#0f172a] rounded-xl border border-gray-800 overflow-hidden">
+                    <div class="table-responsive overflow-x-auto">
+                        <table class="w-full text-left min-w-[500px]">
+                            <thead class="bg-[#1e293b] border-b border-gray-800">
+                                <tr>
+                                    <th class="p-3 md:p-4 text-cyan-400 text-[10px] md:text-xs font-mono">[drag]</th>
+                                    <th class="p-3 md:p-4 text-cyan-400 text-[10px] md:text-xs font-mono">[nama_barang]</th>
+                                    <th class="p-3 md:p-4 text-cyan-400 text-[10px] md:text-xs font-mono">[kategori]</th>
+                                    <th class="p-3 md:p-4 text-cyan-400 text-[10px] md:text-xs font-mono">[stok_saat_ini]</th>
+                                    <th class="p-3 md:p-4 text-cyan-400 text-[10px] md:text-xs font-mono">[aksi]</th>
+                                </tr>
+                            </thead>
+                            <tbody id="inventory-list" class="divide-y divide-gray-800">
+                            </tbody>
+                        </table>
+                    </div>
+                    <div id="search-result-info" class="p-3 text-center text-gray-500 text-xs font-mono border-t border-gray-800 hidden"></div>
+                </div>
+            </div>
+
+            <!-- Tab: Riwayat Transaksi -->
+            <div id="tab-transaction-content" class="tab-content hidden">
+                <div class="bg-[#0f172a] rounded-xl border border-gray-800 overflow-hidden">
+                    <div class="p-3 md:p-4 border-b border-gray-800 flex justify-between items-center flex-wrap gap-3">
+                        <h3 class="text-cyan-400 font-mono text-xs md:text-sm">📋 RIWAYAT TRANSAKSI</h3>
+                        <button onclick="clearAllTransactions()" class="bg-red-500/20 text-red-400 px-2 md:px-3 py-1 rounded-lg hover:bg-red-500/30 transition text-[10px] md:text-xs font-mono">
+                            hapus semua riwayat
+                        </button>
+                    </div>
+                    <div class="table-responsive overflow-x-auto max-h-[500px] overflow-y-auto">
+                        <table class="w-full text-left min-w-[600px]">
+                            <thead class="bg-[#1e293b] sticky top-0">
+                                <tr>
+                                    <th class="p-2 md:p-3 text-gray-400 text-[10px] md:text-xs font-mono">[waktu]</th>
+                                    <th class="p-2 md:p-3 text-gray-400 text-[10px] md:text-xs font-mono">[barang]</th>
+                                    <th class="p-2 md:p-3 text-gray-400 text-[10px] md:text-xs font-mono">[jenis]</th>
+                                    <th class="p-2 md:p-3 text-gray-400 text-[10px] md:text-xs font-mono">[jumlah]</th>
+                                    <th class="p-2 md:p-3 text-gray-400 text-[10px] md:text-xs font-mono">[stok_awal]</th>
+                                    <th class="p-2 md:p-3 text-gray-400 text-[10px] md:text-xs font-mono">[stok_akhir]</th>
+                                </tr>
+                            </thead>
+                            <tbody id="transactions-list" class="divide-y divide-gray-800">
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Tab: Laporan -->
+            <div id="tab-report-content" class="tab-content hidden">
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-4 md:gap-6 mb-4 md:mb-6">
+                    <div class="bg-[#0f172a] rounded-xl border border-gray-800 p-4 md:p-6">
+                        <h3 class="text-cyan-400 font-mono text-xs md:text-sm mb-3 md:mb-4">🔍 FILTER LAPORAN</h3>
+                        <div class="space-y-3 md:space-y-4">
+                            <div>
+                                <label class="block text-gray-400 text-[10px] md:text-xs font-mono mb-1 md:mb-2">[jenis_laporan]</label>
+                                <select id="report-type" class="code-font w-full p-2 bg-[#1e293b] border border-gray-700 rounded-lg focus:outline-none focus:border-cyan-500 text-white text-sm">
+                                    <option value="all">Semua Transaksi</option>
+                                    <option value="masuk">Barang Masuk</option>
+                                    <option value="keluar">Barang Keluar</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-gray-400 text-[10px] md:text-xs font-mono mb-1 md:mb-2">[periode]</label>
+                                <select id="report-period" class="code-font w-full p-2 bg-[#1e293b] border border-gray-700 rounded-lg focus:outline-none focus:border-cyan-500 text-white text-sm">
+                                    <option value="today">Hari Ini</option>
+                                    <option value="week">7 Hari Terakhir</option>
+                                    <option value="month">30 Hari Terakhir</option>
+                                    <option value="all">Semua Waktu</option>
+                                </select>
+                            </div>
+                            <div class="flex gap-2">
+                                <button onclick="generateReport()" class="bg-gradient-to-r from-cyan-500 to-blue-600 text-white px-3 md:px-4 py-2 rounded-lg hover:shadow-lg transition font-mono text-xs md:text-sm flex-1">
+                                    📊 generate
+                                </button>
+                                <button onclick="printReport()" class="bg-gray-700 text-gray-300 px-3 md:px-4 py-2 rounded-lg hover:bg-gray-600 transition font-mono text-xs md:text-sm">
+                                    🖨️ cetak
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="bg-[#0f172a] rounded-xl border border-gray-800 p-4 md:p-6 lg:col-span-2">
+                        <h3 class="text-cyan-400 font-mono text-xs md:text-sm mb-3 md:mb-4">📈 RINGKASAN</h3>
+                        <div class="grid grid-cols-2 md:grid-cols-4 gap-3 md:gap-4">
+                            <div>
+                                <p class="text-gray-500 text-[10px] md:text-xs font-mono">total transaksi</p>
+                                <p id="report-total-trans" class="text-xl md:text-2xl font-bold text-white">0</p>
+                            </div>
+                            <div>
+                                <p class="text-gray-500 text-[10px] md:text-xs font-mono">total barang masuk</p>
+                                <p id="report-total-masuk" class="text-xl md:text-2xl font-bold text-emerald-400">0</p>
+                            </div>
+                            <div>
+                                <p class="text-gray-500 text-[10px] md:text-xs font-mono">total barang keluar</p>
+                                <p id="report-total-keluar" class="text-xl md:text-2xl font-bold text-rose-400">0</p>
+                            </div>
+                            <div>
+                                <p class="text-gray-500 text-[10px] md:text-xs font-mono">rata-rata per hari</p>
+                                <p id="report-avg" class="text-xl md:text-2xl font-bold text-cyan-400">0</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="bg-[#0f172a] rounded-xl border border-gray-800 overflow-hidden">
+                    <div class="p-3 md:p-4 border-b border-gray-800">
+                        <h3 class="text-cyan-400 font-mono text-xs md:text-sm">📋 DETAIL LAPORAN</h3>
+                    </div>
+                    <div class="table-responsive overflow-x-auto max-h-[400px] overflow-y-auto">
+                        <table class="w-full text-left min-w-[700px]">
+                            <thead class="bg-[#1e293b] sticky top-0">
+                                <tr>
+                                    <th class="p-2 md:p-3 text-gray-400 text-[10px] md:text-xs font-mono">[tanggal]</th>
+                                    <th class="p-2 md:p-3 text-gray-400 text-[10px] md:text-xs font-mono">[waktu]</th>
+                                    <th class="p-2 md:p-3 text-gray-400 text-[10px] md:text-xs font-mono">[barang]</th>
+                                    <th class="p-2 md:p-3 text-gray-400 text-[10px] md:text-xs font-mono">[jenis]</th>
+                                    <th class="p-2 md:p-3 text-gray-400 text-[10px] md:text-xs font-mono">[jumlah]</th>
+                                    <th class="p-2 md:p-3 text-gray-400 text-[10px] md:text-xs font-mono">[stok_awal]</th>
+                                    <th class="p-2 md:p-3 text-gray-400 text-[10px] md:text-xs font-mono">[stok_akhir]</th>
+                                </tr>
+                            </thead>
+                            <tbody id="report-list" class="divide-y divide-gray-800">
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Tambah Barang -->
+    <div id="modal-input" class="hidden fixed inset-0 bg-black/70 backdrop-blur-sm flex items-center justify-center z-50 p-4">
+        <div class="bg-[#0f172a] rounded-xl border border-gray-700 shadow-2xl w-full max-w-md p-4 md:p-6">
+            <h2 class="text-lg md:text-xl font-bold text-white code-font mb-3 md:mb-4">tambah data barang</h2>
+            <form id="stock-form">
+                <div class="mb-3 md:mb-4">
+                    <label class="block text-gray-400 text-xs md:text-sm font-mono mb-1 md:mb-2">[nama_barang]</label>
+                    <input type="text" id="item-name" required class="code-font w-full p-2 md:p-3 bg-[#1e293b] border border-gray-700 rounded-lg focus:outline-none focus:border-cyan-500 text-white text-sm">
+                </div>
+                <div class="mb-3 md:mb-4">
+                    <label class="block text-gray-400 text-xs md:text-sm font-mono mb-1 md:mb-2">[kategori]</label>
+                    <input type="text" id="item-category" placeholder="elektronik, makanan, dll" class="code-font w-full p-2 md:p-3 bg-[#1e293b] border border-gray-700 rounded-lg focus:outline-none focus:border-cyan-500 text-white text-sm">
+                </div>
+                <div class="mb-3 md:mb-4">
+                    <label class="block text-gray-400 text-xs md:text-sm font-mono mb-1 md:mb-2">[stok_awal]</label>
+                    <input type="number" id="item-stock" required min="0" class="code-font w-full p-2 md:p-3 bg-[#1e293b] border border-gray-700 rounded-lg focus:outline-none focus:border-cyan-500 text-white text-sm">
+                </div>
+                <div class="flex justify-end gap-2 md:gap-3">
+                    <button type="button" onclick="toggleModal(false)" class="bg-gray-700 text-gray-300 px-3 md:px-4 py-1.5 md:py-2 rounded-lg hover:bg-gray-600 transition font-mono text-xs md:text-sm">batal</button>
+                    <button type="submit" class="bg-gradient-to-r from-cyan-500 to-blue-600 text-white px-3 md:px-4 py-1.5 md:py-2 rounded-lg hover:shadow-lg transition font-mono text-xs md:text-sm">simpan</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal Drag Qty -->
+    <div id="modal-drag-qty" class="hidden fixed inset-0 bg-black/70 backdrop-blur-sm flex items-center justify-center z-50 p-4">
+        <div class="bg-[#0f172a] rounded-xl border border-gray-700 shadow-2xl w-full max-w-md p-4 md:p-6">
+            <h2 id="drag-modal-title" class="text-lg md:text-xl font-bold text-white code-font mb-3 md:mb-4">transaksi barang</h2>
+            <p class="text-gray-400 mb-3 md:mb-4 text-sm md:text-base" id="drag-item-name"></p>
+            <div class="mb-3 md:mb-4">
+                <label class="block text-gray-400 text-xs md:text-sm font-mono mb-1 md:mb-2">[jumlah]</label>
+                <input type="number" id="drag-qty" required min="1" class="code-font w-full p-2 md:p-3 bg-[#1e293b] border border-gray-700 rounded-lg focus:outline-none focus:border-cyan-500 text-white text-sm">
+            </div>
+            <div class="flex justify-end gap-2 md:gap-3">
+                <button onclick="closeDragModal()" class="bg-gray-700 text-gray-300 px-3 md:px-4 py-1.5 md:py-2 rounded-lg hover:bg-gray-600 transition font-mono text-xs md:text-sm">batal</button>
+                <button id="confirm-drag-btn" class="bg-gradient-to-r from-cyan-500 to-blue-600 text-white px-3 md:px-4 py-1.5 md:py-2 rounded-lg hover:shadow-lg transition font-mono text-xs md:text-sm">konfirmasi</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="toast-notification" class="toast-notification hidden"></div>
+
+    <script src="script.js"></script>
+</body>
+</html>
